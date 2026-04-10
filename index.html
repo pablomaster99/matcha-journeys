@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa maestro de journeys · App Matcha & CO</title>
+<style>
+  :root{
+    --bg:#f7f5ef;
+    --ink:#1d2b1f;
+    --ink-soft:#4a5a4c;
+    --line:#d8d4c6;
+    --green:#2d5a3d;
+    --green-soft:#e3ede5;
+    --green-ink:#1a3a24;
+    --accent:#7ea878;
+    --warn:#b8783a;
+    --danger:#9c3d3d;
+    --white:#ffffff;
+    --shadow:0 1px 2px rgba(20,30,20,.06), 0 8px 24px rgba(20,30,20,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:var(--green);text-decoration:none}
+  header{padding:48px 32px 24px;max-width:1280px;margin:0 auto}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 10px}
+  h1{font-size:40px;line-height:1.1;margin:0 0 12px;font-weight:600;letter-spacing:-.01em}
+  .sub{font-size:17px;color:var(--ink-soft);max-width:760px;margin:0 0 24px}
+  .context{background:var(--green-soft);border:1px solid var(--line);border-radius:14px;padding:20px 22px;max-width:1280px;margin:0 auto 28px;font-size:14px;color:var(--green-ink)}
+  .context strong{color:var(--green-ink)}
+  .pillars{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:1280px;margin:0 auto 28px;padding:0 32px}
+  .pillar{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:18px 16px;cursor:pointer;transition:transform .15s,box-shadow .15s, border-color .15s}
+  .pillar:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--accent)}
+  .pillar.active{border-color:var(--green);background:var(--green-soft)}
+  .pillar .count{font-size:28px;font-weight:600;color:var(--green);line-height:1}
+  .pillar .name{font-size:13px;color:var(--ink-soft);margin-top:6px;text-transform:uppercase;letter-spacing:.08em}
+  .pillar .kpi{font-size:12px;color:var(--ink-soft);margin-top:8px;line-height:1.35}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;max-width:1280px;margin:0 auto 20px;padding:0 32px;align-items:center}
+  .filter-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin-right:6px}
+  .chip{background:var(--white);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;transition:all .15s;color:var(--ink-soft)}
+  .chip:hover{border-color:var(--accent);color:var(--ink)}
+  .chip.active{background:var(--green);color:#fff;border-color:var(--green)}
+  .reset{margin-left:auto;font-size:12px;color:var(--ink-soft);background:transparent;border:none;cursor:pointer;text-decoration:underline}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px;max-width:1280px;margin:0 auto;padding:0 32px 48px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px 22px;cursor:pointer;transition:box-shadow .18s, transform .18s, border-color .15s;position:relative;overflow:hidden}
+  .card:hover{box-shadow:var(--shadow);transform:translateY(-2px);border-color:var(--accent)}
+  .card.open{border-color:var(--green);box-shadow:var(--shadow)}
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .card-id{font-size:12px;font-weight:600;letter-spacing:.1em;color:var(--green);background:var(--green-soft);padding:3px 8px;border-radius:6px}
+  .card-tier{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft)}
+  .tier-0{color:var(--green)}
+  .tier-1{color:var(--warn)}
+  .tier-B{color:var(--danger)}
+  .card-title{font-size:18px;font-weight:600;margin:4px 0 6px;color:var(--ink);letter-spacing:-.005em}
+  .card-oneliner{font-size:14px;color:var(--ink-soft);margin-bottom:12px;line-height:1.5}
+  .card-meta{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--ink-soft)}
+  .tag.pillar-A{background:#ecf3ef;border-color:#c9dccf;color:#2d5a3d}
+  .tag.pillar-E{background:#f0efe3;border-color:#d8d2aa;color:#6b5e1f}
+  .tag.pillar-R{background:#ede6dc;border-color:#d7c6a8;color:#6a4a1f}
+  .tag.pillar-C{background:#ece6ed;border-color:#cfc1d0;color:#543460}
+  .tag.pillar-T{background:#f0dede;border-color:#d6b5b5;color:#7a2b2b}
+  .tag.wave-1{background:var(--green);color:#fff;border-color:var(--green)}
+  .tag.wave-2{background:#c1d6b9;color:#1a3a24;border-color:#a8c39e}
+  .tag.wave-3{background:#e6e3d2;color:#5c5a40}
+  .tag.wave-backlog{background:#ece6e6;color:#7a5353}
+  .detail{display:none;margin-top:16px;padding-top:16px;border-top:1px dashed var(--line);font-size:14px;color:var(--ink)}
+  .card.open .detail{display:block}
+  .detail h4{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin:14px 0 6px}
+  .detail h4:first-child{margin-top:0}
+  .detail p{margin:0 0 8px}
+  .detail ul{margin:0 0 10px;padding-left:18px}
+  .detail li{margin-bottom:4px}
+  .detail .kpi-box{background:var(--green-soft);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:13px;color:var(--green-ink)}
+  .deps{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .dep{font-size:12px;padding:3px 8px;border-radius:6px;font-family:"SF Mono",Menlo,monospace}
+  .dep.ok{background:#e3ede5;color:#1a3a24}
+  .dep.warn{background:#f5e6d0;color:#6b4423}
+  .dep.bad{background:#f0dede;color:#7a2b2b}
+  .lifecycle{max-width:1280px;margin:8px auto 28px;padding:0 32px}
+  .lifecycle-inner{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px 24px;display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:center;gap:10px}
+  .stage{text-align:center}
+  .stage .label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-soft);margin-bottom:6px}
+  .stage .title{font-size:16px;font-weight:600;color:var(--green)}
+  .stage .days{font-size:12px;color:var(--ink-soft);margin-top:2px}
+  .arrow{text-align:center;font-size:22px;color:var(--accent)}
+  footer{max-width:1280px;margin:0 auto;padding:24px 32px 48px;font-size:12px;color:var(--ink-soft);border-top:1px solid var(--line)}
+  @media (max-width:900px){
+    .pillars{grid-template-columns:repeat(2,1fr)}
+    .lifecycle-inner{grid-template-columns:1fr;gap:12px}
+    .arrow{transform:rotate(90deg)}
+    h1{font-size:30px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">App Matcha & CO · Journeys v2</p>
+  <h1>Mapa maestro de journeys</h1>
+  <p class="sub">19 journeys organizados en 4 pilares atemporales + 1 capa temporal. Cada tarjeta abre el detalle. Filtra por pilar, tier o wave para ver solo lo que necesitas ahora.</p>
+</header>
+
+<div class="context">
+  <strong>KPI norte del proyecto:</strong> retención 2ª compra ≥42% a 90 días (hoy 38,2%). &nbsp; · &nbsp;
+  <strong>Lift actual de la app vs. no-app:</strong> +55,5% en retención (58% vs. 37,3%). &nbsp; · &nbsp;
+  <strong>Hecho clave:</strong> 55%+ de las segundas compras ocurren DESPUÉS del mes 1 — el timing fisiológico de R2 no es arbitrario.
+</div>
+
+<section class="lifecycle">
+  <div class="lifecycle-inner">
+    <div class="stage"><div class="label">Momento 1</div><div class="title">Activación</div><div class="days">D0 → D14</div></div>
+    <div class="arrow">→</div>
+    <div class="stage"><div class="label">Momento 2</div><div class="title">Hábito</div><div class="days">D15 → D60</div></div>
+    <div class="arrow">→</div>
+    <div class="stage"><div class="label">Momento 3</div><div class="title">Lealtad</div><div class="days">D60 → ∞</div></div>
+  </div>
+</section>
+
+<section class="pillars" id="pillars">
+  <div class="pillar" data-pillar="A"><div class="count">4</div><div class="name">Activation</div><div class="kpi">PAI en 7 días</div></div>
+  <div class="pillar" data-pillar="E"><div class="count">5</div><div class="name">Engagement</div><div class="kpi">Sesiones/mes · streak ≥7</div></div>
+  <div class="pillar" data-pillar="R"><div class="count">4</div><div class="name">Retention</div><div class="kpi">2ª compra 42% · KPI norte</div></div>
+  <div class="pillar" data-pillar="C"><div class="count">3</div><div class="name">Community</div><div class="kpi">Invites/mes · aspiracional</div></div>
+  <div class="pillar" data-pillar="T"><div class="count">3</div><div class="name">Temporal</div><div class="kpi">Campañas puntuales</div></div>
+</section>
+<div class="filters">
+  <span class="filter-label">Tier</span>
+  <button class="chip" data-filter="tier" data-value="0">Tier 0 (listo)</button>
+  <button class="chip" data-filter="tier" data-value="1">Tier 1 (dev S/M)</button>
+  <button class="chip" data-filter="tier" data-value="B">Backlog</button>
+  <span class="filter-label" style="margin-left:16px">Wave</span>
+  <button class="chip" data-filter="wave" data-value="1">Wave 1</button>
+  <button class="chip" data-filter="wave" data-value="2">Wave 2</button>
+  <button class="chip" data-filter="wave" data-value="3">Wave 3</button>
+  <button class="reset" id="reset">Limpiar filtros</button>
+</div>
+
+<section class="grid" id="grid"></section>
+
+<footer>
+  Fuente de verdad en markdown: <code>03 - Mapa maestro de journeys.md</code> · Estrategia: <code>00 - Estrategia holistica y pilares.md</code> · Engineering request: <code>04 - Engineering request OpenClaw.md</code>
+</footer>
+
+<script>
+const JOURNEYS = [
+  {id:"A1",pillar:"A",title:"Welcome & First Ritual",tier:"0",wave:"1",doc:"Blueprint",oneliner:"Llevar al primer ritual completado en ≤24h desde signup. Momento de máxima motivación.",why:"Si no hay 1er ritual en 24h, la probabilidad de activación cae un 60%. Aquí se decide todo.",loop:"Signup → push soft → abrir app → ritual en 60s → streak +1 → celebrar.",kpi:"55% de signups con 1er ritual en ≤24h",trigger:"app_signup",framework:"Product-Led Onboarding (Ramli John) · Fogg ABC",guardrails:"Push opt-in soft, solo tras 1er ritual. Nunca pedir permissions en Home fría.",deps:[{t:"app_signup",s:"ok"},{t:"categoría dailyReminder",s:"ok"},{t:"push opt-in post-D1 (R1)",s:"warn"}]},
+  {id:"A2",pillar:"A",title:"Rescue D2-D3",tier:"0",wave:"2",doc:"Blueprint",oneliner:"Recuperar al usuario que no ha empezado ritual en 48h. Reframe, no recordatorio.",why:"A los 2 días sin acción, el usuario no necesita un recordatorio — necesita un reframe. Two-minute rule.",loop:"Condition rituals_count=0 → push '30 segundos, nada más' → abrir app → mini-ritual.",kpi:"25% de rescates completan ritual en 72h",trigger:"condition days_since_signup=2 AND rituals_count=0",framework:"Atomic Habits §6 (Two-minute rule)",guardrails:"Max 2 pushes en este journey. Si no funciona, exit limpio a E1.",deps:[{t:"condition rituals_count",s:"ok"},{t:"condition days_since_signup",s:"ok"}]},
+  {id:"A3",pillar:"A",title:"First Purchase Journey (atemporal)",tier:"0",wave:"1",doc:"Blueprint",oneliner:"La versión SIN dependencia de oferta. Vive todo el año. Empuja 1ª compra con valor, no con descuento.",why:"Hoy solo existe J2 atado al lanzamiento. Cuando la oferta termine, no podemos quedarnos sin journey de 1ª compra.",loop:"Signup → push de valor → catálogo con producto ancla (matcha ceremonial) → compra.",kpi:"28% install → 1ª compra en ≤14d (baseline 23,9%)",trigger:"app_signup + condition has_previous_orders=false",framework:"Ramli John (right message at right moment) · marketing psychology (social proof)",guardrails:"Max 3 pushes en 14d. Nunca urgencia falsa. T1 tiene prioridad mientras esté activo.",deps:[{t:"has_previous_orders",s:"ok"},{t:"categoría announcements",s:"ok"}]},
+  {id:"A4",pillar:"A",title:"First Week Reflection",tier:"1",wave:"3",doc:"Summary",oneliner:"Al cerrar D7, mostrar al usuario lo que hizo (no lo que le falta). Identity consolidation.",why:"La primera semana es la más frágil. Devolver al usuario su propio progreso es la intervención de mayor ROI emocional.",loop:"Condition D7 → push 'tu primera semana' → abrir app → summary personal → 'sigo'.",kpi:"Retention D14",trigger:"condition days_since_signup=7",framework:"Clear §9 (identity-based habits)",guardrails:"Si no hay rituales, skip journey (no se rebobinamos silencio).",deps:[{t:"condition días",s:"ok"},{t:"variables dinámicas (R5)",s:"warn"}]},
+  {id:"E1",pillar:"E",title:"Daily Ritual Heartbeat",tier:"0",wave:"2",doc:"Summary",oneliner:"Columna vertebral del pilar. Recordatorio diario con variedad de tono para no fatigar.",why:"El hábito diario necesita un latido. Pero un latido idéntico fatiga. Hook §4 (variable reward).",loop:"Scheduled daily → push con micro-copy rotatorio → abrir app → ritual.",kpi:"Open rate >30% · ritual dentro de 60 min del push",trigger:"daily_reminder_time (scheduled)",framework:"Hooked (variable reward) · Clear (obvious cue)",guardrails:"Nunca antes de 7am ni después de 10pm. Opt-out visible.",deps:[{t:"scheduled push",s:"ok"},{t:"categoría dailyReminder",s:"ok"}]},
+  {id:"E2",pillar:"E",title:"Streak Milestones",tier:"0",wave:"2",doc:"Blueprint",oneliner:"Celebra hitos de racha (3/7/14/21/30/60/100) con variable reward e identity framing.",why:"Cada milestone es una oportunidad de decirle al usuario 'eres alguien que X'. La celebración no se delega, se diseña.",loop:"Hit milestone → push + badge unlock → abrir app → ver progreso.",kpi:"% users que alcanzan streak 7 dentro del mes",trigger:"streak_milestone (nativo, con umbrales)",framework:"Hooked (variable reward) · Clear §9 (identity)",guardrails:"Nunca prometer el siguiente milestone — eso mata variable reward.",deps:[{t:"streak_milestone",s:"ok"},{t:"badge_unlocked",s:"ok"}]},  {id:"E3",pillar:"E",title:"Never Miss Twice",tier:"0",wave:"1",doc:"Blueprint",oneliner:"Protección de racha. Interviene en <48h tras streak_broken con el wildcard como salida digna.",why:"Racha rota es la señal #1 de abandono. Intervenir con empatía, no con guilt, en la ventana de 48h.",loop:"streak_broken → push empatía + wildcard disponible → 1 tap → ritual recuperado.",kpi:"40% completan ritual en 48h post-ruptura",trigger:"streak_broken",framework:"Clear §9 (never miss twice) · ética: journey más sensible del sistema",guardrails:"Nunca guilt. Nunca exagerar la pérdida. Unsubscribe visible. Test obligatorio antes de publicar.",deps:[{t:"streak_broken",s:"ok"},{t:"wildcard_used",s:"ok"},{t:"longest_streak",s:"ok"}]},
+  {id:"E4",pillar:"E",title:"Content Discovery",tier:"0",wave:"3",doc:"Summary",oneliner:"Activar recetas y contenido para usuarios que ya tienen hábito pero no han descubierto esa capa.",why:"Contenido = variable reward secundario. Un usuario activado sin contenido visto deja valor en la mesa.",loop:"Condition rituals ≥5 AND content_viewed=0 → push 'una receta nueva hoy' → abrir app → receta.",kpi:"% users con content_viewed ≥1 tras recibir el push",trigger:"condition rituals_count ≥5",framework:"Hooked (variable reward de investigación)",guardrails:"Max 1 push/semana. Contenido real, no catálogo disfrazado.",deps:[{t:"condition rituals_count",s:"ok"},{t:"content_viewed",s:"warn"}]},
+  {id:"E5",pillar:"E",title:"Emotional Depth",tier:"1",wave:"3",doc:"Summary",oneliner:"Devuelve insight emocional al usuario tras 10+ rituales. 'Llevas 5 días sintiéndote bien después del matcha'.",why:"El check-in emocional acumula data que el propio usuario nunca ve. Devolverla es la identity bomb más fuerte.",loop:"Condition rituals ≥10 → push con insight personalizado → abrir app → ver evolución.",kpi:"Retention D30",trigger:"condition rituals_count ≥10",framework:"Clear §9 (identity through data) · Fogg (celebration)",guardrails:"Solo insights verdaderos. Nunca inventar una narrativa.",deps:[{t:"triggers granulares del ritual (R2)",s:"bad"},{t:"variables dinámicas (R5)",s:"warn"}]},
+  {id:"R1",pillar:"R",title:"Post-Purchase → Ritual Bridge",tier:"0",wave:"1",doc:"Blueprint",oneliner:"El puente invisible: convertir buyer en user con hábito. Sin esto, la app es solo otro canal de venta.",why:"La llegada física del producto es el anchor más potente del sistema. Si no lo explotamos, lo perdemos para siempre.",loop:"first_purchase → delivered → push 'tu matcha está en casa' → ritual con producto recibido.",kpi:"45% compradores 1ª vez con streak_active ≥3 en 14d post-compra",trigger:"first_purchase",framework:"Ramli John (time-to-value) · Clear (anchor natural)",guardrails:"No vender nada en este journey. Solo construir hábito.",deps:[{t:"first_purchase",s:"ok"},{t:"delivered",s:"ok"},{t:"pre-selección producto en deep link (R4)",s:"warn"}]},
+  {id:"R2",pillar:"R",title:"Smart Restock",tier:"0",wave:"1",doc:"Blueprint",oneliner:"El journey que mueve directamente el KPI norte. Timer 30d desde compra = fisiología del consumo.",why:"30 días de consumo diario = 1 bote de ceremonial. El timing no es marketing, es realidad física del producto.",loop:"Timer 30d → push 'se está acabando' → tap → ficha producto → 2ª compra.",kpi:"45% 2ª compra (rama hábito) · 25% (rama no-hábito)",trigger:"first_purchase + timer 30d",framework:"Atomic Habits (loss aversion suave) · loss framing ético",guardrails:"Nunca urgencia falsa. Nunca oferta fake. Si no quiere reponer, exit con dignidad en T+60.",deps:[{t:"first_purchase",s:"ok"},{t:"timer absoluto",s:"ok"},{t:"has_previous_orders",s:"ok"},{t:"streak_active",s:"ok"}]},  {id:"R3",pillar:"R",title:"Subscription Invitation",tier:"1",wave:"3",doc:"Summary",oneliner:"Tras 2 compras, invitar a suscripción. Migración de transacción a compound reorder.",why:"2 compras = patrón probado. Suscripción = compound interest (Clear §1). No ofrecerlo es dejar LTV en la mesa.",loop:"Condition purchases ≥2 AND has_subscription=false → push 'tu matcha sin pensarlo' → subscription page.",kpi:"% 2ª compra → subscription en 30d",trigger:"condition purchases_count ≥2",framework:"Clear §1 (compound interest) · Balfour (engagement → retention)",guardrails:"Max 1 push/mes. No machacar si el usuario ya dijo no.",deps:[{t:"condition purchases_count",s:"ok"},{t:"atributo has_subscription",s:"warn"}]},
+  {id:"R4",pillar:"R",title:"Win-back escalonado",tier:"0",wave:"2",doc:"Summary",oneliner:"3 touchpoints en 14/30/60d con tonos distintos: suave → valor → último contacto honesto.",why:"14d inactivo aún tiene margen. 60d es el último intento con dignidad. Después, silencio.",loop:"customer_inactive 14 → suave · 30 → valor · 60 → honest último.",kpi:"% reactivación en 30d post-primer push",trigger:"customer_inactive (14/30/60)",framework:"Balfour (resurrection) · ética: aceptación",guardrails:"Tras 60d sin respuesta, silencio. No existe 'último aviso dramático'.",deps:[{t:"customer_inactive",s:"ok"},{t:"categoría winback",s:"ok"}]},
+  {id:"C1",pillar:"C",title:"Community Welcome",tier:"B",wave:"backlog",doc:"Summary",oneliner:"Cuidar los primeros 7 días tras unirse a la comunidad. Primer post/comentario en <7d.",why:"Unirse a la comunidad es commitment. Hay que cuidarlo o muere silencioso.",loop:"community_joined → push bienvenida → feed curado → primer comentario.",kpi:"% nuevos miembros con 1er post/comment en 7d",trigger:"community_joined (NO EXISTE)",framework:"Hooked (social reward)",guardrails:"Privacidad por defecto.",deps:[{t:"triggers de comunidad (R7)",s:"bad"}]},
+  {id:"C2",pillar:"C",title:"Social Moments",tier:"B",wave:"backlog",doc:"Summary",oneliner:"Loop de validación social: notificar comentarios, likes, follows recibidos.",why:"Cada notificación social es Hook puro: variable reward de alta potencia.",loop:"post_created → comment/like/follow → push → abrir app → responder.",kpi:"Sesiones/día en usuarios con actividad social",trigger:"post_created, comment_received, like_received (NO EXISTEN)",framework:"Hooked (variable reward social) · ética: frequency cap estricto",guardrails:"Max 3 notificaciones sociales/día.",deps:[{t:"eventos sociales (R7)",s:"bad"}]},
+  {id:"C3",pillar:"C",title:"Referral Share Moments",tier:"B",wave:"backlog",doc:"Summary",oneliner:"Pedir referral en el momento correcto: tras un logro (streak 14, milestone), nunca frío.",why:"El momento correcto para pedir referrals es tras un momento de orgullo. 'Comparte con amigos' frío no funciona.",loop:"Condition streak ≥14 → push 'invita a un amigo' → share flow.",kpi:"% users que generan al menos 1 referral/mes",trigger:"streak_milestone 14+",framework:"Hooked (investment → identity)",guardrails:"Max 1 ask/mes por usuario. Nunca justo tras ruptura de racha.",deps:[{t:"triggers referral (R8)",s:"bad"},{t:"sistema de referral app",s:"bad"}]},  {id:"T1",pillar:"T",title:"Launch Offer",tier:"0",wave:"2",doc:"Blueprint",oneliner:"Capturar la oferta del lanzamiento: 15% + regalo de sticks desde 45€. Vive hasta fin de oferta.",why:"Target oficial: 550 primeras compras a 30d, 900 a 90d. Esta es la herramienta directa.",loop:"app_signup + no compra → pushes escalonados con oferta → catálogo pre-aplicado → compra.",kpi:"550 primeras compras a 30d · AOV ≥45€",trigger:"app_signup + condition has_previous_orders=false",framework:"Marketing psychology (scarcity real) · Ramli John (right offer right moment)",guardrails:"Oferta real. Nunca 'últimas horas' si no es literal. Exit cuando termina la oferta.",deps:[{t:"app_signup",s:"ok"},{t:"has_previous_orders",s:"ok"},{t:"deep link launch-offer",s:"warn"}]},
+  {id:"T2",pillar:"T",title:"Seasonal Campaign Template",tier:"0",wave:"3",doc:"Summary",oneliner:"Molde reutilizable para Black Friday, Navidad, Día de la Madre. No un journey ad hoc cada vez.",why:"Sin molde, cada campaña es un desarrollo desde cero. Con molde, es configuración.",loop:"specific_date → push anuncio → catálogo → exit en D+X.",kpi:"Conversión de la campaña específica",trigger:"specific_date",framework:"Campaign best practices",guardrails:"Max 4 pushes por campaña. Apagado automático en fecha fin.",deps:[{t:"specific_date",s:"ok"}]},
+  {id:"T3",pillar:"T",title:"Birthday / Anniversary",tier:"1",wave:"3",doc:"Summary",oneliner:"Un mensaje personal en el cumpleaños del usuario o aniversario de su signup. Regalo honesto, no oferta agresiva.",why:"Momento personal con alto open rate. Bien usado, es brand love. Mal usado, es cringe.",loop:"specific_date match → push personal → abrir app → regalo visible.",kpi:"Open rate · sentiment",trigger:"specific_date (birthday/signup_anniversary)",framework:"Clear §9 (identity) · ética: no transaccional",guardrails:"Nunca ofertas agresivas. Mensaje honesto > descuento grande.",deps:[{t:"atributo birthday",s:"warn"},{t:"atributo signup_date",s:"ok"}]},
+];
+
+const PILLAR_NAMES={A:"Activation",E:"Engagement",R:"Retention",C:"Community",T:"Temporal"};
+const TIER_LABELS={"0":"Tier 0 · listo","1":"Tier 1 · dev S/M","B":"Backlog"};
+const state={pillar:null,tier:null,wave:null,openId:null};
+
+const grid=document.getElementById("grid");
+function render(){
+  grid.innerHTML="";
+  const filtered=JOURNEYS.filter(j=>{
+    if(state.pillar && j.pillar!==state.pillar) return false;
+    if(state.tier && j.tier!==state.tier) return false;
+    if(state.wave && j.wave!==state.wave) return false;
+    return true;
+  });
+  if(filtered.length===0){grid.innerHTML='<p style="color:var(--ink-soft);grid-column:1/-1;text-align:center;padding:32px">Ningún journey coincide con estos filtros.</p>';return}
+  filtered.forEach(j=>{
+    const card=document.createElement("div");
+    card.className="card"+(state.openId===j.id?" open":"");
+    card.innerHTML=`
+      <div class="card-head">
+        <span class="card-id">${j.id}</span>
+        <span class="card-tier tier-${j.tier}">${TIER_LABELS[j.tier]}</span>
+      </div>
+      <div class="card-title">${j.title}</div>
+      <div class="card-oneliner">${j.oneliner}</div>
+      <div class="card-meta">
+        <span class="tag pillar-${j.pillar}">${PILLAR_NAMES[j.pillar]}</span>
+        <span class="tag wave-${j.wave}">${j.wave==="backlog"?"Backlog":"Wave "+j.wave}</span>
+        <span class="tag">${j.doc}</span>
+      </div>
+      <div class="detail">
+        <h4>Por qué existe</h4><p>${j.why}</p>
+        <h4>Loop Hook</h4><p>${j.loop}</p>
+        <div class="kpi-box"><strong>KPI ancla:</strong> ${j.kpi}</div>
+        <h4>Trigger</h4><p><code>${j.trigger}</code></p>
+        <h4>Framework base</h4><p>${j.framework}</p>
+        <h4>Guardrails éticos</h4><p>${j.guardrails}</p>
+        <h4>Dependencias técnicas</h4>
+        <div class="deps">${j.deps.map(d=>`<span class="dep ${d.s}">${d.s==="ok"?"✓":d.s==="warn"?"⚠":"✗"} ${d.t}</span>`).join("")}</div>
+      </div>`;
+    card.addEventListener("click",(e)=>{
+      e.stopPropagation();
+      state.openId=state.openId===j.id?null:j.id;
+      render();
+    });
+    grid.appendChild(card);
+  });
+  document.querySelectorAll("#pillars .pillar").forEach(p=>{
+    p.classList.toggle("active",state.pillar===p.dataset.pillar);
+  });
+  document.querySelectorAll(".chip").forEach(c=>{
+    c.classList.toggle("active",state[c.dataset.filter]===c.dataset.value);
+  });
+}
+
+document.querySelectorAll("#pillars .pillar").forEach(p=>{
+  p.addEventListener("click",()=>{
+    state.pillar=state.pillar===p.dataset.pillar?null:p.dataset.pillar;
+    render();
+  });
+});
+document.querySelectorAll(".chip").forEach(c=>{
+  c.addEventListener("click",()=>{
+    const k=c.dataset.filter;
+    state[k]=state[k]===c.dataset.value?null:c.dataset.value;
+    render();
+  });
+});
+document.getElementById("reset").addEventListener("click",()=>{
+  state.pillar=null;state.tier=null;state.wave=null;state.openId=null;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
